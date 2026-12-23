@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/crvouga-organization/personal/main/packages/infra/app/hosting.schema.json",
+  "services": {
+    "image-service": {
+      "build": {
+        "dockerfile": "./Dockerfile",
+        "context": "."
+      },
+      "hostname": "imageservice.chrisvouga.dev",
+      "port": 80,
+      "health_path": "/login/send_link",
+      "env": {
+        "PORT": "80"
+      }
+    }
+  }
+}
