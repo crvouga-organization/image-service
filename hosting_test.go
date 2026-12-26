@@ -33,4 +33,16 @@ func TestRailwayHealthPath(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("GET %s returned %d, want 200", path, response.Code)
 	}
+
+	if len(response.Result().Cookies()) != 0 {
+		t.Fatal("health probe created a session cookie")
+	}
+}
+
+func TestLoginPage(t *testing.T) {
+	response := httptest.NewRecorder()
+	app.Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/login/send-link", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("login page returned %d, want 200", response.Code)
+	}
 }
