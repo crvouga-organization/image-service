@@ -29,7 +29,13 @@ func Handler() http.Handler {
 
 	handler := traceID.WithTraceIDHeader(sessionID.WithSessionIDCookie(mux))
 
-	return handler
+	// Keep infrastructure probes out of the user session middleware.
+	server := http.NewServeMux()
+	server.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	server.Handle("/", handler)
+	return server
 }
 
 // router is the router for the application.

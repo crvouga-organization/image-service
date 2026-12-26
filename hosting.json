@@ -8,7 +8,7 @@
       },
       "hostname": "imageservice.chrisvouga.dev",
       "port": 80,
-      "health_path": "/login/send-link",
+      "health_path": "/health",
       "env": {
         "PORT": "80"
       }
