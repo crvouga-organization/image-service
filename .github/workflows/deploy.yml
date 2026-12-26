@@ -14,3 +14,26 @@ concurrency:
 jobs:
   deploy:
     uses: crvouga-organization/personal/.github/workflows/app.yml@main
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require HTTP 200 from the public Railway probe without redirects
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=$(jq -er '.services["image-service"] | "https://\(.hostname)\(.health_path)"' hosting.json)
+          for attempt in {1..36}; do
+            status=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$url" || true)
+            if [[ "$status" == 200 ]]; then
+              echo "HTTP 200 from $url"
+              exit 0
+            fi
+            echo "Attempt $attempt returned HTTP $status"
+            sleep 10
+          done
+          echo "::error::Image Service never returned HTTP 200 from $url"
+          exit 1
