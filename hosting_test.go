@@ -1,0 +1,36 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+
+	"imageService/app"
+)
+
+func TestRailwayHealthPath(t *testing.T) {
+	data, err := os.ReadFile("hosting.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Services map[string]struct {
+			HealthPath string `json:"health_path"`
+		} `json:"services"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	path := manifest.Services["image-service"].HealthPath
+	if path == "" {
+		t.Fatal("missing Railway health path")
+	}
+	// Railway checks the first response without following redirects.
+	response := httptest.NewRecorder()
+	app.Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET %s returned %d, want 200", path, response.Code)
+	}
+}
