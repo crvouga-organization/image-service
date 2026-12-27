@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/crvouga-organization/app-starter/main/hosting.schema.json",
+  "$schema": "./hosting.schema.json",
   "services": {
     "image-service": {
       "build": {

@@ -68,15 +68,6 @@ variable "cloudflare_account_id" {
   type        = string
   description = "Cloudflare account id owning the DNS zones in var.zones."
 }
-variable "planetscale_service_token_id" {
-  type      = string
-  sensitive = true
-}
-variable "planetscale_service_token" {
-  type      = string
-  sensitive = true
-}
-
 variable "project_name" {
   type        = string
   description = "Railway project name for this repository."
@@ -104,25 +95,6 @@ variable "primary_zone" {
   type        = string
   default     = ""
   description = "Zone (key of var.zones) for services' hostnames. Empty: no public hostnames."
-}
-
-variable "postgres_organization" {
-  type        = string
-  description = "PlanetScale organization for this repository's database."
-}
-variable "postgres_region" {
-  type    = string
-  default = "us-east"
-}
-variable "postgres_cluster_size" {
-  type        = string
-  default     = "PS_5_AWS_ARM"
-  description = "PlanetScale Postgres branch cluster size (single-node, no replicas)."
-}
-variable "database_name" {
-  type        = string
-  default     = ""
-  description = "PlanetScale database name. Empty: this repository uses no database."
 }
 
 variable "bucket_name" {
