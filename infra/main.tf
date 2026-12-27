@@ -86,7 +86,6 @@ module "service" {
   source         = "./modules/railway-service"
   project_id     = railway_project.this.id
   environment_id = railway_project.this.default_environment.id
-  zone_id        = var.zones[var.primary_zone]
   region         = var.region
   service        = local.module_services[each.key]
   image          = local.images[each.key]

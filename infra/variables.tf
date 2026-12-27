@@ -54,6 +54,14 @@ variable "railway_token" {
 variable "cloudflare_api_token" {
   type      = string
   sensitive = true
+  default   = null
+  validation {
+    condition = var.cloudflare_api_token != null ? length(trimspace(var.cloudflare_api_token)) > 0 : (
+      var.bucket_name == "" &&
+      alltrue([for s in try(var.manifest.services, {}) : length(try(s.aliases, [])) == 0])
+    )
+    error_message = "Releases without Cloudflare access cannot manage aliases or object storage."
+  }
 }
 variable "cloudflare_account_id" {
   type        = string
