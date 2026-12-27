@@ -4,3 +4,11 @@ tmp
 __*
 imageService
 main
+# OpenTofu state, saved plans and credential inputs
+.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+*.tfvars.json
+*.backend.json
+app-secrets.json
