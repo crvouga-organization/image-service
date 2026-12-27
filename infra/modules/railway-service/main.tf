@@ -8,7 +8,6 @@ terraform {
 
 variable "project_id" { type = string }
 variable "environment_id" { type = string }
-variable "zone_id" { type = string }
 variable "service" { type = any }
 variable "image" { type = string }
 variable "region" { type = string }
@@ -31,6 +30,10 @@ resource "railway_service" "this" {
     # set regions on creation and let the settings mutation update them.
     ignore_changes  = [source_image, volume, regions]
     prevent_destroy = true
+    precondition {
+      condition     = try(var.service.railway.registry, null) == null
+      error_message = "Deploy a public image without registry credentials."
+    }
     precondition {
       condition     = try(var.service.railway.volume, null) == null || try(var.service.railway.replicas, 1) == 1
       error_message = "A volume-backed service must run exactly one replica."
@@ -220,24 +223,17 @@ resource "railway_custom_domain" "this" {
   target_port    = var.service.port
 }
 
-resource "cloudflare_dns_record" "traffic" {
-  zone_id = var.zone_id
-  name    = var.service.hostname
-  type    = "CNAME"
-  content = railway_custom_domain.this.dns_record_value
-  ttl     = 1
-  proxied = false
+# Transfer the existing records without changing DNS. Only the operator
+# can apply this transition. Routine releases reject all state removals.
+removed {
+  from = cloudflare_dns_record.traffic
+  lifecycle { destroy = false }
 }
 
-resource "cloudflare_dns_record" "verification" {
-  zone_id = var.zone_id
-  name    = railway_custom_domain.this.verification_host_label
-  type    = "TXT"
-  content = railway_custom_domain.this.verification_record_value
-  ttl     = 1
+removed {
+  from = cloudflare_dns_record.verification
+  lifecycle { destroy = false }
 }
 
 output "id" { value = railway_service.this.id }
 output "variable_names" { value = sort(nonsensitive(keys(var.variables))) }
-output "traffic_record_id" { value = cloudflare_dns_record.traffic.id }
-output "verification_record_id" { value = cloudflare_dns_record.verification.id }

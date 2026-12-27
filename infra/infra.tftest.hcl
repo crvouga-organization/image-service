@@ -99,6 +99,40 @@ run "rejects_ambiguous_services" {
   expect_failures = [var.manifest]
 }
 
+run "release_without_dns_access" {
+  command = plan
+  variables {
+    cloudflare_api_token = null
+    bucket_name          = ""
+    zones                = {}
+    primary_zone         = ""
+    manifest             = { services = { web = { image = "x", port = 80, hostname = "app.example.com", env = { PORT = "80" } } } }
+  }
+  assert {
+    condition     = output.services["web"].hostname == "app.example.com" && length(module.service) == 1
+    error_message = "Public releases keep the Railway domain without any DNS credentials."
+  }
+}
+
+run "rejects_unmanaged_storage" {
+  command = plan
+  variables {
+    cloudflare_api_token = null
+    manifest             = { services = { web = { image = "x", port = 80 } } }
+  }
+  expect_failures = [var.cloudflare_api_token]
+}
+
+run "rejects_unmanaged_alias" {
+  command = plan
+  variables {
+    cloudflare_api_token = null
+    bucket_name          = ""
+    manifest             = { services = { web = { image = "x", port = 80, hostname = "app.example.com", env = { PORT = "80" }, aliases = [{ hostname = "www.example.com", zone = "example.com" }] } } }
+  }
+  expect_failures = [var.cloudflare_api_token]
+}
+
 run "rejects_unknown_fields" {
   command = plan
   variables {
