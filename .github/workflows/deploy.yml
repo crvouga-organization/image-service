@@ -98,7 +98,6 @@ jobs:
       TF_VAR_railway_token: ${{ secrets.RAILWAY_TOKEN }}
       TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      TF_VAR_previous_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
       TF_VAR_state_passphrase: ${{ secrets.PROJECT_STATE_PASSPHRASE }}
       TF_VAR_repository: ${{ github.repository }}
       TF_VAR_project_name: ${{ github.event.repository.name }}
