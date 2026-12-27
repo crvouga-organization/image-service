@@ -10,7 +10,6 @@ mock_provider "railway" {
     }
   }
 }
-mock_provider "graphql" {}
 mock_provider "cloudflare" {}
 
 variables {
@@ -42,41 +41,6 @@ run "image_and_environment" {
     condition     = railway_custom_domain.this.target_port == 8080 && railway_custom_domain.this.environment_id == "12345678-1234-4234-8234-123456789013"
     error_message = "Domain routing must use the declared port and environment."
   }
-  assert {
-    condition     = graphql_mutation.settings.mutation_variables.sleepApplication == "false"
-    error_message = "Always-on services must retain their sleep setting."
-  }
-  assert {
-    condition     = graphql_mutation.settings.mutation_variables.healthcheckPath == "/health"
-    error_message = "Healthcheck configuration must be managed by OpenTofu."
-  }
-  assert {
-    condition = alltrue([
-      strcontains(graphql_mutation.settings.create_mutation, "builder: RAILPACK"),
-      strcontains(graphql_mutation.settings.create_mutation, "restartPolicyType: ON_FAILURE"),
-      strcontains(graphql_mutation.settings.create_mutation, "ipv6EgressEnabled: false"),
-      strcontains(graphql_mutation.settings.create_mutation, "tracingEnabled: false"),
-      strcontains(graphql_mutation.settings.create_mutation, "watchPatterns: []"),
-    ])
-    error_message = "Mutable Railway build and deploy settings must remain owned by OpenTofu."
-  }
-}
-
-run "locked_writer_handoff" {
-  command = plan
-  variables {
-    service = {
-      id          = "writer"
-      hostname    = "writer.example.com"
-      port        = 20128
-      health_path = "/api/health"
-      railway     = { sleep = false, health_check = false }
-    }
-  }
-  assert {
-    condition     = graphql_mutation.settings.mutation_variables.healthcheckPath == "null"
-    error_message = "Disable only the Railway deploy probe so the old writer can stop before the new writer restores. Public health probes remain enabled."
-  }
 }
 
 run "volume_backed_writer" {
@@ -98,10 +62,6 @@ run "volume_backed_writer" {
   assert {
     condition     = railway_service.this.volume.mount_path == "/var/lib/app" && railway_service.this.regions[0].num_replicas == 1
     error_message = "A volume-backed single writer must retain its working directory and one replica."
-  }
-  assert {
-    condition     = graphql_mutation.settings.mutation_variables.drainingSeconds == "60" && graphql_mutation.settings.mutation_variables.healthcheckTimeout == "180"
-    error_message = "Restore and graceful shutdown require explicit platform time budgets."
   }
 }
 

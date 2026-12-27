@@ -1,4 +1,4 @@
-# This repository's own hosting, planned from its own hosting.json.
+# Operator-only service administration. Release state stays in the project bucket.
 # Everything here is owned by this repository: its Railway project, its
 # R2 bucket, its state. Nothing is read from,
 # written to, or delegated to any other repository or shared service.
@@ -9,7 +9,7 @@ terraform {
     graphql    = { source = "sullivtr/graphql", version = "= 2.6.2" }
     cloudflare = { source = "cloudflare/cloudflare", version = "= 5.26.0" }
   }
-  backend "s3" {}
+  backend "local" {}
 }
 
 provider "railway" { token = var.railway_token }

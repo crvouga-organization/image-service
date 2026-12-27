@@ -1,6 +1,6 @@
 # Public DNS ownership
 
-The project operator manages the existing CNAME and verification TXT records in this root. The application root keeps the Railway domain binding. A normal deployment needs only its bucket credentials for Cloudflare. It checks both public answers against Railway before applying an image update. A missing record or changed binding stops the release.
+The project operator manages the existing CNAME and verification TXT records in this root. The operator manages the Railway domain binding in the parent root. The [release root](../release/README.md) reads the live binding with a project token. A normal deployment needs only its bucket credentials for Cloudflare. It checks both public answers against Railway before applying an image update. A missing record or changed binding stops the release.
 
 ## Routine check
 
@@ -15,7 +15,7 @@ tofu plan -input=false -parallelism=1 -detailed-exitcode -out="$PRIVATE/check.tf
 
 Expect exit code zero. Stop if the state is missing, a hostname changed, or the plan proposes a write. For a planned routing change, review both roots and the public answers before applying a new saved plan. Do not grant DNS access to the release job.
 
-## One-time transfer
+## Historical one-time transfer
 
 1. Pause concurrent changes. Archive the encrypted application state and independently verify its lineage, serial, live record IDs, zone, TTL, content, proxy status and Railway binding. Keep the keys separate from the backups. Store the verified routes in a private JSON file keyed by service name with the fields in [main.tf](main.tf). Keep JSON plans out of logs.
 2. With an empty routing state only for this first adoption, preview both imports. Require unchanged records. In the application root, plan with operator access and the **currently deployed** revision. Review every refresh difference. Require exactly the original records to leave application state without destruction. The release workflow rejects that transition.
