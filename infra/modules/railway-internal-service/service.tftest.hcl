@@ -40,8 +40,32 @@ run "private_service" {
 run "same_settings_as_public_services" {
   command = plan
   assert {
-    condition     = railway_service.this.name == "sidecar" && trimspace(split("output \"id\"", split("# The Railway provider does not expose", file("./main.tf"))[1])[0]) == trimspace(split("resource \"railway_custom_domain\"", split("# The Railway provider does not expose", file("../railway-service/main.tf"))[1])[0])
-    error_message = "Keep the settings and variables identical to modules/railway-service; only the domain and DNS records differ."
+    condition = (
+      railway_service.this.name == "sidecar" &&
+      replace(
+        regex("(?s)  update_settings = .*?  lifecycle \\{", file("./main.tf")),
+        "railway_service.this.id", "var.service_id"
+      ) == regex("(?s)  update_settings = .*?  lifecycle \\{", file("../../release/rollout/main.tf"))
+    )
+    error_message = "Private and public services must use the same settings, reads and reset operation."
+  }
+  assert {
+    condition = (
+      railway_variable_collection.this.service_id == railway_service.this.id &&
+      railway_variable_collection.this.environment_id == var.environment_id &&
+      regex("(?s)resource \"railway_variable_collection\" .*?\\n\\}", file("./main.tf")) ==
+      regex("(?s)resource \"railway_variable_collection\" .*?\\n\\}", file("../railway-service/main.tf"))
+    )
+    error_message = "Both operator modules must bind variables to the same service and environment inputs."
+  }
+  assert {
+    condition = (
+      graphql_mutation.image.mutation_variables.serviceId == railway_service.this.id &&
+      graphql_mutation.image.mutation_variables.image == var.image &&
+      graphql_mutation.regions.mutation_variables.environmentId == var.environment_id &&
+      graphql_mutation.regions.mutation_variables.serviceId == railway_service.this.id
+    )
+    error_message = "Private image and region operations must stay attached to this service."
   }
 }
 

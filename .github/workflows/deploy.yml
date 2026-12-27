@@ -33,13 +33,14 @@ jobs:
           TF_VAR_state_passphrase="$(openssl rand -hex 48)"
           TF_VAR_routing_key="$(openssl rand -hex 48)"
           export TF_VAR_state_passphrase TF_VAR_routing_key
-          for root in infra infra/modules/railway-service infra/routing infra/access infra/release infra/release/rollout; do
+          for root in infra infra/modules/railway-service infra/modules/railway-internal-service infra/routing infra/access infra/release infra/release/rollout; do
             tofu -chdir="$root" fmt -check
             tofu -chdir="$root" init -backend=false -input=false -lockfile=readonly
             tofu -chdir="$root" validate
           done
           tofu -chdir=infra test
           tofu -chdir=infra/modules/railway-service test
+          tofu -chdir=infra/modules/railway-internal-service test
           tofu -chdir=infra/release/rollout test
       - name: Test DNS ownership and release checks
         run: bash infra/routing/test.sh
