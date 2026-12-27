@@ -26,19 +26,20 @@ mock_provider "cloudflare" {
   }
 }
 variables {
-  state_passphrase      = "test-only-passphrase-of-at-least-32-characters"
-  repository            = "owner/app"
-  image_tag             = "revision"
-  railway_token         = "railway-token"
-  cloudflare_api_token  = "cloudflare-token"
-  cloudflare_account_id = "account"
-  project_name          = "app"
-  image_owner           = "owner"
-  image_prefix          = "app"
-  bucket_name           = "app-bucket"
-  zones                 = { "example.com" = "zone-primary" }
-  primary_zone          = "example.com"
-  app_secrets           = { SESSION_SECRET = "session" }
+  previous_state_passphrase = "different-previous-key-for-local-tests-only"
+  state_passphrase          = "test-only-passphrase-of-at-least-32-characters"
+  repository                = "owner/app"
+  image_tag                 = "revision"
+  railway_token             = "railway-token"
+  cloudflare_api_token      = "cloudflare-token"
+  cloudflare_account_id     = "account"
+  project_name              = "app"
+  image_owner               = "owner"
+  image_prefix              = "app"
+  bucket_name               = "app-bucket"
+  zones                     = { "example.com" = "zone-primary" }
+  primary_zone              = "example.com"
+  app_secrets               = { SESSION_SECRET = "session" }
   manifest = {
     services = {
       web = {
