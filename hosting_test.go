@@ -10,7 +10,7 @@ import (
 	"imageService/app"
 )
 
-func TestRailwayHealthPath(t *testing.T) {
+func TestPublicHealthPath(t *testing.T) {
 	data, err := os.ReadFile("hosting.json")
 	if err != nil {
 		t.Fatal(err)
@@ -25,9 +25,9 @@ func TestRailwayHealthPath(t *testing.T) {
 	}
 	path := manifest.Services["image-service"].HealthPath
 	if path == "" {
-		t.Fatal("missing Railway health path")
+		t.Fatal("missing public health path")
 	}
-	// Railway checks the first response without following redirects.
+	// The public probe checks the first response without following redirects.
 	response := httptest.NewRecorder()
 	app.Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
 	if response.Code != http.StatusOK {
