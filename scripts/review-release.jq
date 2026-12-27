@@ -1,3 +1,10 @@
+# For this existing service, permit only the two in-place rollout changes.
+def service: "module.service[\"image-service\"].";
+def expected: [
+  (service + "graphql_mutation.regions"),
+  (service + "graphql_mutation.image"),
+  (service + "graphql_mutation.settings")
+];
 # Inspect the saved plan in memory. Never log resource values or user inputs.
 def allowed:
   (.address | type == "string" and length > 0) and
@@ -15,20 +22,10 @@ any(.resource_changes[]; .mode == "managed") and
 all(.resource_changes[]; allowed) and
 all(.resource_drift[]?; allowed) and
 all(.checks[]?; .status == "pass" or .status == "unknown") and
-# Only the existing image and its settings can roll forward.
-([.resource_changes[] | select(.mode == "managed") | .address] | sort) == ([
-  "module.service[\"image-service\"].graphql_mutation.image",
-  "module.service[\"image-service\"].graphql_mutation.regions",
-  "module.service[\"image-service\"].graphql_mutation.settings",
-  "module.service[\"image-service\"].railway_custom_domain.this",
-  "module.service[\"image-service\"].railway_service.this",
-  "module.service[\"image-service\"].railway_variable_collection.this",
-  "railway_project.this"
-] | sort) and
+all(.resource_changes[]; .mode == "managed") and
+([.resource_changes[] | .address] | sort) == (expected | sort) and
 all(.resource_changes[] | select(.mode == "managed");
     .change.actions == ["no-op"] or
     (.change.actions == ["update"] and
-     (.address as $address | [
-  "module.service[\"image-service\"].graphql_mutation.image",
-  "module.service[\"image-service\"].graphql_mutation.settings"
-] | index($address) != null)))
+     (.address == (service + "graphql_mutation.image") or
+      .address == (service + "graphql_mutation.settings"))))

@@ -65,12 +65,18 @@ dig() {
 }
 sleep() { :; }
 export -f dig sleep
-binding='{"resource_changes":[{"type":"railway_custom_domain","change":{"actions":["no-op"],"after":{"domain":"web.example.com","dns_record_value":"web.up.railway.app","verification_host_label":"_railway-verify.web","verification_record_value":"proof"}}}]}'
-bash "$script" <<<"$binding"
-for edit in '.resource_changes=[]' '.resource_changes[0].change.actions=["update"]' \
-  '.resource_changes[0].change.after.dns_record_value="other.up.railway.app"' \
-  '.resource_changes[0].change.after.verification_host_label="_railway-verify.other"' \
-  '.resource_changes[0].change.after.verification_record_value="bad"'; do
-  if jq "$edit" <<<"$binding" | bash "$script" 2>/dev/null; then echo "Bad binding accepted $edit" >&2; exit 1; fi
+binding='{"domain":"web.example.com","status":{"verified":true,"verificationDnsHost":"_railway-verify.web","verificationToken":"proof","dnsRecords":[{"recordType":"DNS_RECORD_TYPE_CNAME","purpose":"DNS_RECORD_PURPOSE_TRAFFIC_ROUTE","requiredValue":"web.up.railway.app"}]}}'
+plan_binding() {
+  jq -cn --argjson binding "$1" '
+    {data:{serviceInstance:{domains:{customDomains:[$binding]}}}} as $response |
+    {prior_state:{values:{root_module:{resources:[
+      {mode:"data",address:"data.graphql_query.binding",values:{query_response:($response|tojson)}}]}}}}'
+}
+plan_binding "$binding" | bash "$script"
+for edit in '.status.verified=false' '.domain="wrong.example.com"' '.status.dnsRecords=[]' \
+  '.status.dnsRecords += .status.dnsRecords' '.status.dnsRecords[0].requiredValue="other.up.railway.app"' \
+  '.status.verificationDnsHost="_railway-verify.other"' '.status.verificationToken="bad"'; do
+  if plan_binding "$(jq -c "$edit" <<<"$binding")" | bash "$script" 2>/dev/null; then echo "Bad binding accepted $edit" >&2; exit 1; fi
 done
+if plan_binding "$binding" | jq 'del(.prior_state.values.root_module.resources[])' | bash "$script" 2>/dev/null; then exit 1; fi
 echo 'DNS transfer and public verification tests passed.'
